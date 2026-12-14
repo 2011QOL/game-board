@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10111d">
+  <title>ゲーム掲示板</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10111d;--panel:#191a2a;--muted:#a6a7bc;--line:#303047;--accent:#b8a4ff;--text:#f7f5ff;--danger:#ff92ae;--good:#80e2bd}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#393061 0,transparent 42%),linear-gradient(160deg,#11121f,#0c0d15 75%);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+    .wrap{max-width:900px;margin:auto;padding:30px 18px 70px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:38px}.brand{font-weight:850;font-size:17px;letter-spacing:.1em}.brand span{color:var(--accent)}.badge{color:#d9ccff;background:#28233e;border:1px solid #51466e;border-radius:99px;padding:5px 12px;font-size:12px}
+    .hero{padding:12px 0 24px}.eyebrow{color:var(--accent);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px}h1{font-size:clamp(30px,6vw,48px);line-height:1.2;letter-spacing:-.04em;margin:0 0 12px}.intro{color:var(--muted);margin:0;max-width:620px}.panel{background:linear-gradient(145deg,#1b1c2e,#161725);border:1px solid #303047;border-radius:20px;padding:22px;margin:18px 0;box-shadow:0 20px 55px #0003}
+    label{display:block;font-weight:700;margin:0 0 7px}.row{display:grid;grid-template-columns:1fr 2fr;gap:14px}input,select,textarea{width:100%;border:1px solid #38394f;border-radius:12px;background:#11121e;color:var(--text);padding:12px 13px;font:inherit;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #b8a4ff24}textarea{min-height:118px;resize:vertical}.field{margin-bottom:15px}button{border:0;border-radius:12px;background:linear-gradient(110deg,#c8b5ff,#a994f5);color:#171323;font:700 14px/1.2 system-ui,sans-serif;padding:12px 17px;cursor:pointer;transition:transform .16s,filter .16s}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:disabled{opacity:.55;cursor:wait;transform:none}.primary{min-width:132px}.actions{display:flex;justify-content:space-between;align-items:center;gap:12px}.hint,.status{font-size:12px;color:var(--muted)}.error{color:var(--danger)}.posts-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.posts-head h2{font-size:20px;margin:0}.post{padding:19px 0;border-top:1px solid var(--line)}.post:first-of-type{margin-top:13px}.post-title{font-weight:760;font-size:18px;margin:0 0 5px;overflow-wrap:anywhere}.post-meta{font-size:12px;color:var(--muted);margin-bottom:12px}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 16px;color:#e4e2ef}.vote-row{display:flex;gap:9px}.vote{display:inline-flex;align-items:center;gap:7px;border:1px solid #3b3b52;background:#202132;color:#d2d0e1;padding:8px 12px;border-radius:999px;font-size:13px}.vote:hover{border-color:#8578ac}.vote.like.selected{background:#15372f;border-color:#39846d;color:var(--good)}.vote.dislike.selected{background:#3a222e;border-color:#8a5265;color:var(--danger)}.vote-count{font-variant-numeric:tabular-nums;font-weight:750}.empty{text-align:center;padding:36px 10px;color:var(--muted)}.setup{border-color:#654d25;background:#261e10;color:#ffe5a8}.setup code{overflow-wrap:anywhere}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}.compose-head{font-weight:800;font-size:18px;margin:0 0 16px}
+    @media(max-width:600px){.row{grid-template-columns:1fr}.panel{padding:17px}.top{margin-bottom:27px}.actions{align-items:flex-start;flex-direction:column}.primary{width:100%}.posts-head{align-items:flex-start;flex-direction:column}.posts-head select{max-width:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="top"><div class="brand">🎮 <span>GAME BOARD</span></div><span class="badge">● 匿名で参加</span></header>
+    <section class="hero"><p class="eyebrow">Your game, your community</p><h1>ゲームの話をしよう。</h1><p class="intro">好きなゲームの話題を気軽にシェア。名前の登録なしで、閲覧も投稿もできます。</p></section>
+    <section class="panel setup" id="setup" hidden></section>
+    <section class="panel">
+      <h2 class="compose-head">✍️ 新しいスレッド</h2><form id="postForm">
+        <div class="row">
+          <div class="field"><label for="game">ゲーム</label><select id="game" required></select></div>
+          <div class="field"><label for="title">タイトル</label><input id="title" maxlength="80" placeholder="例：初心者向けのおすすめ装備" required></div>
+        </div>
+        <div class="field"><label for="body">本文</label><textarea id="body" maxlength="3000" placeholder="個人情報を書かず、相手を尊重して投稿してください。" required></textarea></div>
+        <div class="actions"><span class="hint">投稿は公開されます。個人情報は書かないでください。</span><button class="primary" id="submit" type="submit">投稿する　↗</button></div>
+      </form>
+      <div class="status" id="formStatus" role="status"></div>
+    </section>
+    <section class="panel">
+      <div class="posts-head"><h2 id="listTitle">新着投稿</h2><select id="filter" aria-label="ゲームで絞り込む" style="max-width:220px"></select></div>
+      <div id="posts"><div class="empty">読み込み中…</div></div>
+      <div class="actions"><span class="hint" id="pageInfo"></span><button id="more" type="button" hidden>もっと見る</button></div>
+    </section>
+    <p class="footer">匿名掲示板です。投稿内容は利用者が作成しています。</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // SupabaseのProject URLと anon keyに置き換えてください（anon keyは公開用です）。
+    const SUPABASE_URL = "https://ftqdzqmrocxhfiyxrwms.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_cuXnRHiGaThQu9PssfGrww_OIwXprYg";
+    const GAMES = ["すべてのゲーム", "Apex Legends", "VALORANT", "Minecraft", "原神", "崩壊：スターレイル", "スプラトゥーン", "ポケモン", "その他"];
+    const PAGE_SIZE = 20;
+    let db = null, offset = 0, busy = false;
+    const voterId = (()=>{let id=localStorage.getItem('gameBoardVoter');if(!id){id=crypto.randomUUID();localStorage.setItem('gameBoardVoter',id)}return id})();
+    const $ = (id) => document.getElementById(id);
+    const game = $('game'), filter = $('filter');
+    for (const name of GAMES.slice(1)) game.add(new Option(name, name));
+    for (const name of GAMES) filter.add(new Option(name, name === GAMES[0] ? '' : name));
+
+    function configured(){return SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('YOUR_') && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_ANON_KEY.includes('YOUR_')}
+    function setupNotice(){const el=$('setup');el.hidden=false;el.innerHTML='<strong>あと一歩：Supabaseの設定が必要です。</strong><p>このページだけでは利用者間で投稿を共有できません。<code>index.html</code>のSUPABASE_URLとSUPABASE_ANON_KEYを設定し、同梱の<code>schema.sql</code>をSupabase SQL Editorで実行してください。</p>';}
+    function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+    function fmt(s){return new Date(s).toLocaleString('ja-JP',{dateStyle:'medium',timeStyle:'short'})}
+    function currentGame(){return filter.value}
+    function setStatus(msg,isError=false){$('formStatus').textContent=msg;$('formStatus').className='status'+(isError?' error':'')}
+    async function load(reset=false){
+      if(!db||busy)return;busy=true;$('more').disabled=true;
+      if(reset){offset=0;$('posts').innerHTML='';}
+      let q=db.from('posts').select('id,game,title,body,created_at').order('created_at',{ascending:false}).range(offset,offset+PAGE_SIZE-1);
+      if(currentGame())q=q.eq('game',currentGame());
+      const {data,error}=await q;busy=false;$('more').disabled=false;
+      if(error){$('posts').innerHTML='<div class="empty error">投稿を取得できませんでした。Supabaseの設定を確認してください。</div>';return}
+      if(reset&&data.length===0){$('posts').innerHTML='<div class="empty">まだ投稿がありません。最初の投稿をどうぞ。</div>';}
+      const ids=data.map(p=>p.id);let votes=[];
+      if(ids.length){const result=await db.from('post_votes').select('post_id,voter_id,vote').in('post_id',ids);if(result.error){$('posts').innerHTML='<div class="empty error">投票データを取得できません。Supabaseでschema.sqlの更新分を実行してください。</div>';busy=false;return}votes=result.data||[]}
+      const counts=new Map(),mine=new Map();for(const v of votes){const c=counts.get(v.post_id)||{up:0,down:0};if(v.vote===1)c.up++;else c.down++;counts.set(v.post_id,c);if(v.voter_id===voterId)mine.set(v.post_id,v.vote)}
+      for(const p of data){const c=counts.get(p.id)||{up:0,down:0},own=mine.get(p.id)||0;const article=document.createElement('article');article.className='post';article.innerHTML=`<h3 class="post-title">${esc(p.title)}</h3><div class="post-meta">${esc(p.game)} <span aria-hidden="true">·</span> ${esc(fmt(p.created_at))} <span aria-hidden="true">·</span> 匿名</div><p class="post-body">${esc(p.body)}</p><div class="vote-row"><button class="vote like ${own===1?'selected':''}" data-post="${p.id}" data-vote="1" aria-pressed="${own===1}">👍 <span>いいね</span><span class="vote-count">${c.up}</span></button><button class="vote dislike ${own===-1?'selected':''}" data-post="${p.id}" data-vote="-1" aria-pressed="${own===-1}">👎 <span>バッド</span><span class="vote-count">${c.down}</span></button></div>`;$('posts').append(article)}
+      offset+=data.length;$('more').hidden=data.length<PAGE_SIZE;$('pageInfo').textContent=offset?`${offset}件を表示中`:'';
+    }
+    $('postForm').addEventListener('submit',async e=>{e.preventDefault();if(!db){setStatus('先にSupabaseの設定を行ってください。',true);return}const btn=$('submit');btn.disabled=true;setStatus('投稿しています…');const {error}=await db.from('posts').insert({game:game.value,title:$('title').value.trim(),body:$('body').value.trim()});btn.disabled=false;if(error){setStatus('投稿に失敗しました。接続とデータベース設定を確認してください。',true);return}$('title').value='';$('body').value='';setStatus('投稿しました。');if(!currentGame()||currentGame()===game.value)await load(true)});
+    filter.addEventListener('change',()=>{$('listTitle').textContent=filter.value?`${filter.value}の投稿`:'新着投稿';load(true)});
+    $('more').addEventListener('click',()=>load());
+    $('posts').addEventListener('click',async e=>{const btn=e.target.closest('button.vote');if(!btn||!db)return;btn.disabled=true;const {error}=await db.from('post_votes').upsert({post_id:Number(btn.dataset.post),voter_id:voterId,vote:Number(btn.dataset.vote)},{onConflict:'post_id,voter_id'});btn.disabled=false;if(error){setStatus('投票に失敗しました。Supabaseでschema.sqlの更新分を実行してください。',true);return}await load(true)});
+    if(configured()){db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);load(true)}else{setupNotice();$('posts').innerHTML='<div class="empty">Supabase接続後に投稿が表示されます。</div>'}
+  </script>
+</body>
+</html>
